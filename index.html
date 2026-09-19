@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <!-- Cấu hình chống zoom màn hình trên mobile để đảm bảo layout app luôn chuẩn -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Thử thách Hóa Học 12 - Carbohydrate</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        :root {
+            /* Hệ màu ColorOS 16 Light Mode Glassmorphism */
+            --glass-bg: rgba(255, 255, 255, 0.75);
+            --glass-border: rgba(255, 255, 255, 0.9);
+            --glass-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.1);
+            
+            --text-dark: #1e293b;
+            --color-correct: #10b981;
+            --color-wrong: #f43f5e;
+            --color-explain: #0ea5e9; 
+            --color-accent: #f59e0b;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            color: var(--text-dark);
+            /* Background sáng sủa, rực rỡ từ Unsplash */
+            background: url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop') center center / cover no-repeat fixed;
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* =========================================
+           HIỆU ỨNG CHỮ BAMBOO CHẠY CHÉO NỀN
+           ========================================= */
+        .bamboo-bg-layer {
+            position: fixed;
+            top: -50vh;
+            left: -50vw;
+            width: 200vw;
+            height: 200vh;
+            z-index: 0; 
+            pointer-events: none; 
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            transform: rotate(-25deg); 
+            overflow: hidden;
+        }
+
+        .bamboo-marquee {
+            display: flex;
+            white-space: nowrap;
+            font-size: 8rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, 0.18); /* Chữ mờ ảo hòa vào nền */
+            animation: marqueeScroll 45s linear infinite;
+        }
+
+        .bamboo-marquee.reverse {
+            animation-direction: reverse;
+        }
+
+        .bamboo-text-block {
+            padding-right: 2rem;
+        }
+
+        @keyframes marqueeScroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        /* Đảm bảo nội dung chính luôn nổi lên trên background BAMBOO */
+        .glass-header, .main-content, .bottom-nav {
+            position: relative;
+            z-index: 10; 
+        }
+
+        /* =========================================
+           UI COMPONENT STYLING
+           ========================================= */
+        .title-gradient {
+            background: linear-gradient(90deg, #FF512F 0%, #F09819 50%, #FF512F 100%);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shine 3s linear infinite;
+        }
+
+        @keyframes shine {
+            to { background-position: 200% center; }
+        }
+
+        /* Header Kính mờ Căn giữa tuyệt đối */
+        .glass-header {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border-bottom: 1px solid var(--glass-border);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            text-align: center;
+            padding: 16px 20px;
+        }
+
+        .progress-container {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: rgba(0,0,0,0.05);
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #f59e0b, #f43f5e);
+            width: 0%;
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .main-content {
+            padding-top: 110px;
+            padding-bottom: 130px; 
+            max-width: 768px;
+            margin: 0 auto;
+            padding-inline: 16px;
+        }
+
+        /* Logic Lọc Đúng/Sai bằng CSS */
+        .main-content.filter-correct .question-card:not([data-status="correct"]) {
+            display: none !important;
+        }
+        .main-content.filter-wrong .question-card:not([data-status="wrong"]) {
+            display: none !important;
+        }
+
+        /* Thẻ câu hỏi Glassmorphism */
+        .question-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 32px;
+            padding: 28px 24px;
+            margin-bottom: 24px;
+            border: 2px solid var(--glass-border);
+            box-shadow: var(--glass-shadow);
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .question-card.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .question-text {
+            font-size: 1.25rem;
+            font-weight: 800;
+            line-height: 1.5;
+            margin-bottom: 24px;
+            color: #0f172a;
+        }
+
+        /* Nút lựa chọn & Hiệu ứng nảy */
+        .option-btn {
+            width: 100%;
+            text-align: left;
+            background: rgba(255, 255, 255, 0.6);
+            border: 2px solid #ffffff;
+            padding: 16px 20px;
+            border-radius: 20px;
+            margin-bottom: 12px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: #334155;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background: #ffffff;
+            transform: translateY(-2px) scale(1.01);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+            border-color: #f8fafc;
+        }
+
+        .option-btn:active:not(:disabled) {
+            transform: scale(0.98);
+        }
+
+        .option-btn:disabled { cursor: default; }
+
+        .option-btn.correct {
+            background: var(--color-correct) !important;
+            border-color: var(--color-correct) !important;
+            color: #ffffff !important;
+            animation: bounceIn 0.5s;
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3) !important;
+        }
+        .option-btn.correct .opt-letter { color: #fff !important; }
+
+        .option-btn.wrong {
+            background: var(--color-wrong) !important;
+            border-color: var(--color-wrong) !important;
+            color: #ffffff !important;
+            animation: shake 0.4s;
+            box-shadow: 0 8px 20px rgba(244, 63, 94, 0.3) !important;
+        }
+        .option-btn.wrong .opt-letter { color: #fff !important; }
+
+        .opt-letter {
+            font-weight: 900;
+            margin-right: 12px;
+            color: var(--color-accent);
+            font-size: 1.1rem;
+        }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0.95); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        /* Khung giải thích */
+        .feedback-box {
+            margin-top: 16px;
+            border-radius: 20px;
+            overflow: hidden;
+            max-height: 0;
+            opacity: 0;
+            transition: all 0.5s ease;
+            background: rgba(240, 249, 255, 0.9);
+            border: 1px solid transparent;
+        }
+
+        .feedback-box.show {
+            max-height: 400px;
+            opacity: 1;
+            padding: 18px;
+            margin-top: 20px;
+            border-color: #bae6fd;
+        }
+
+        .explain-text {
+            color: #0369a1;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            font-weight: 600;
+        }
+
+        /* Thanh điều hướng Nổi dưới cùng */
+        .bottom-nav {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            padding: 8px;
+            border-radius: 100px;
+            display: flex;
+            gap: 8px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1), inset 0 0 0 1px rgba(255,255,255,1);
+            width: max-content;
+            max-width: 95vw;
+        }
+
+        .nav-btn {
+            padding: 10px 20px;
+            border-radius: 100px;
+            font-weight: 800;
+            font-size: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: none;
+            outline: none;
+        }
+
+        .btn-correct { background: transparent; color: var(--color-correct); }
+        .btn-correct.active { background: #d1fae5; }
+        
+        .btn-wrong { background: transparent; color: var(--color-wrong); }
+        .btn-wrong.active { background: #ffe4e6; }
+        
+        .btn-reset { 
+            background: linear-gradient(135deg, #f59e0b, #f43f5e); 
+            color: white; 
+            box-shadow: 0 4px 15px rgba(244, 63, 94, 0.3);
+        }
+        .btn-reset:active { transform: scale(0.95); }
+
+    </style>
+</head>
+<body>
+
+    <div class="bamboo-bg-layer" aria-hidden="true">
+        <div class="bamboo-marquee">
+            <div class="bamboo-text-block">BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO</div>
+            <div class="bamboo-text-block">BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO</div>
+        </div>
+        <div class="bamboo-marquee reverse">
+            <div class="bamboo-text-block">BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO</div>
+            <div class="bamboo-text-block">BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO</div>
+        </div>
+        <div class="bamboo-marquee">
+            <div class="bamboo-text-block">BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO</div>
+            <div class="bamboo-text-block">BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO</div>
+        </div>
+        <div class="bamboo-marquee reverse">
+            <div class="bamboo-text-block">BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO</div>
+            <div class="bamboo-text-block">BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO</div>
+        </div>
+        <div class="bamboo-marquee">
+            <div class="bamboo-text-block">BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO</div>
+            <div class="bamboo-text-block">BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO</div>
+        </div>
+        <div class="bamboo-marquee reverse">
+            <div class="bamboo-text-block">BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO</div>
+            <div class="bamboo-text-block">BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO BAMBOO</div>
+        </div>
+    </div>
+
+    <header class="glass-header">
+        <h1 class="text-2xl font-black title-gradient uppercase tracking-wide">Thử Thách Hóa Học 12</h1>
+        <p class="text-xs font-bold mt-1 text-slate-500 uppercase tracking-widest">Chương 2: Carbohydrate</p>
+        <div class="progress-container">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+    </header>
+
+    <main class="main-content" id="app">
+        <!-- Javascript sẽ nhúng động thẻ câu hỏi vào đây (chỉ nhúng 1 lần) -->
+    </main>
+
+    <div class="bottom-nav">
+        <button class="nav-btn btn-correct" id="filter-correct-btn" onclick="toggleFilter('correct')">
+            <span>✔ Đúng:</span> <span id="count-correct">0</span>
+        </button>
+        <button class="nav-btn btn-wrong" id="filter-wrong-btn" onclick="toggleFilter('wrong')">
+            <span>✖ Sai:</span> <span id="count-wrong">0</span>
+        </button>
+        <button class="nav-btn btn-reset" onclick="resetQuiz()">
+            <span>🔄 Làm Lại</span>
+        </button>
+    </div>
+
+    <script>
+        const quizData = [
+            { q: "Câu 1: Carbohydrate là những hợp chất hữu cơ tạp chức, thường có công thức chung là gì?", options: ["CnH2nOn", "Cn(H2O)m", "CnH2nO2", "CnH2n+2O"], ans: 1, exp: "Carbohydrate (carbon ngậm nước) có cấu tạo chung đa số phù hợp với công thức Cn(H2O)m." },
+            { q: "Câu 2: Chất nào sau đây thuộc loại monosaccharide?", options: ["Saccharose", "Tinh bột", "Glucose", "Cellulose"], ans: 2, exp: "Glucose và Fructose là monosaccharide. Saccharose là disaccharide, tinh bột và cellulose là polysaccharide." },
+            { q: "Câu 3: Chất nào sau đây thuộc loại disaccharide?", options: ["Glucose", "Saccharose", "Fructose", "Cellulose"], ans: 1, exp: "Saccharose và Maltose là disaccharide." },
+            { q: "Câu 4: Chất nào sau đây thuộc loại polysaccharide?", options: ["Cellulose", "Fructose", "Saccharose", "Glucose"], ans: 0, exp: "Cellulose và Tinh bột là các polysaccharide." },
+            { q: "Câu 5: Đồng phân của glucose là chất nào sau đây?", options: ["Cellulose", "Saccharose", "Fructose", "Maltose"], ans: 2, exp: "Fructose có cùng công thức phân tử C6H12O6 với glucose nên chúng là đồng phân của nhau." },
+            { q: "Câu 6: Công thức phân tử của glucose là?", options: ["C12H22O11", "C6H12O6", "(C6H10O5)n", "CH3COOH"], ans: 1, exp: "Glucose có công thức phân tử là C6H12O6." },
+            { q: "Câu 7: Công thức phân tử của saccharose là?", options: ["C12H22O11", "C6H12O6", "(C6H10O5)n", "C2H6O"], ans: 0, exp: "Saccharose có công thức phân tử là C12H22O11." },
+            { q: "Câu 8: Nho chín chứa nhiều đường nào sau đây, còn được gọi là đường nho?", options: ["Saccharose", "Fructose", "Maltose", "Glucose"], ans: 3, exp: "Glucose có nhiều trong quả nho chín nên được gọi là đường nho." },
+            { q: "Câu 9: Mật ong chứa nhiều đường nào sau đây, chiếm khoảng 40% làm cho mật ong có vị ngọt sắc?", options: ["Glucose", "Saccharose", "Fructose", "Maltose"], ans: 2, exp: "Fructose chiếm tới 40% trong mật ong, tạo vị ngọt sắc đặc trưng." },
+            { q: "Câu 10: Loại đường nào sau đây được gọi là đường mía?", options: ["Saccharose", "Glucose", "Fructose", "Maltose"], ans: 0, exp: "Saccharose có nhiều trong cây mía, củ cải đường và hoa thốt nốt." },
+            { q: "Câu 11: Thành phần chính của bông nõn là chất nào sau đây?", options: ["Tinh bột", "Cellulose", "Saccharose", "Glucose"], ans: 1, exp: "Cellulose là thành phần chính của màng tế bào thực vật, bông nõn chứa gần 98% cellulose." },
+            { q: "Câu 12: Chất rắn vô định hình, màu trắng, không tan trong nước lạnh là chất nào?", options: ["Cellulose", "Glucose", "Saccharose", "Tinh bột"], ans: 3, exp: "Tinh bột ở điều kiện thường là chất rắn vô định hình, màu trắng, không tan trong nước lạnh." },
+            { q: "Câu 13: Glucose không có tính chất nào sau đây?", options: ["Tính chất của nhóm aldehyde", "Tính chất của polyalcohol", "Tham gia phản ứng thủy phân", "Lên men tạo ethanol"], ans: 2, exp: "Glucose là monosaccharide (đường đơn) nên không thể bị thủy phân." },
+            { q: "Câu 14: Để chứng minh trong phân tử glucose có nhiều nhóm hydroxyl (-OH) kề nhau, người ta dùng?", options: ["Cu(OH)2 ở nhiệt độ thường", "AgNO3/NH3, đun nóng", "H2 (Ni, to)", "Na kim loại"], ans: 0, exp: "Phản ứng với Cu(OH)2 ở điều kiện thường tạo dung dịch xanh lam đặc trưng." },
+            { q: "Câu 15: Dung dịch glucose phản ứng với Cu(OH)2 ở nhiệt độ thường tạo thành dung dịch màu gì?", options: ["Xanh lam", "Đỏ gạch", "Tím", "Vàng"], ans: 0, exp: "Tạo phức đồng-glucose tan trong nước có màu xanh lam." },
+            { q: "Câu 16: Khi đun nóng dung dịch glucose với Cu(OH)2 trong môi trường kiềm, hiện tượng là?", options: ["Kết tủa trắng", "Kết tủa đỏ gạch", "Dung dịch xanh lam", "Dung dịch màu tím"], ans: 1, exp: "Nhóm -CHO khử Cu(OH)2 thành Cu2O tạo kết tủa đỏ gạch." },
+            { q: "Câu 17: Thuốc thử để phân biệt glucose và fructose là?", options: ["AgNO3/NH3", "Dung dịch nước Br2", "Cu(OH)2/OH-", "Na kim loại"], ans: 1, exp: "Glucose làm mất màu nước bromine, còn fructose thì không." },
+            { q: "Câu 18: Sản phẩm của phản ứng thủy phân saccharose là?", options: ["2 phân tử glucose", "2 phân tử fructose", "1 phân tử glucose và 1 phân tử fructose", "1 phân tử glucose và 1 phân tử galactose"], ans: 2, exp: "Saccharose được cấu tạo từ 1 gốc alpha-glucose và 1 gốc beta-fructose." },
+            { q: "Câu 19: Chất nào sau đây không tham gia phản ứng thủy phân?", options: ["Saccharose", "Tinh bột", "Cellulose", "Fructose"], ans: 3, exp: "Fructose là monosaccharide nên không tham gia phản ứng thủy phân." },
+            { q: "Câu 20: Chất nào sau đây có phản ứng tráng bạc?", options: ["Saccharose", "Cellulose", "Glucose", "Tinh bột"], ans: 2, exp: "Glucose có chứa nhóm chức aldehyde (-CHO) nên tham gia phản ứng tráng bạc." },
+            { q: "Câu 21: Nhỏ dung dịch iodine vào mặt cắt của quả chuối xanh thấy màu xanh tím. Do đâu?", options: ["Tinh bột", "Glucose", "Saccharose", "Cellulose"], ans: 0, exp: "Chuối xanh chứa tinh bột. Hồ tinh bột phản ứng với iodine tạo phức màu xanh tím." },
+            { q: "Câu 22: Tinh bột được tạo thành trong cây xanh nhờ quá trình nào?", options: ["Quá trình hô hấp", "Quá trình quang hợp", "Quá trình lên men", "Quá trình thủy phân"], ans: 1, exp: "Tinh bột tổng hợp qua quang hợp: 6nCO2 + 5nH2O -> (C6H10O5)n + 6nO2." },
+            { q: "Câu 23: Cellulose được cấu tạo bởi các gốc?", options: ["alpha-glucose", "beta-glucose", "alpha-fructose", "beta-fructose"], ans: 1, exp: "Cấu tạo từ các gốc beta-glucose liên kết beta-1,4-glycosidic." },
+            { q: "Câu 24: Tinh bột được cấu tạo bởi các gốc?", options: ["alpha-glucose", "beta-glucose", "alpha-fructose", "beta-fructose"], ans: 0, exp: "Tinh bột là polymer cấu tạo từ các gốc alpha-glucose." },
+            { q: "Câu 25: Phản ứng tạo ra cellulose trinitrate thuộc loại phản ứng nào?", options: ["Phản ứng cộng", "Phản ứng este hóa", "Phản ứng trùng hợp", "Phản ứng thủy phân"], ans: 1, exp: "Phản ứng giữa -OH của cellulose với acid HNO3 tạo ra este." },
+            { q: "Câu 26: Để nhận biết dung dịch hồ tinh bột, người ta dùng thuốc thử nào?", options: ["AgNO3/NH3", "Cu(OH)2", "Dung dịch Iodine (I2)", "Nước brom"], ans: 2, exp: "Iodine là thuốc thử đặc trưng để nhận biết hồ tinh bột." },
+            { q: "Câu 27: Phát biểu nào sau đây sai?", options: ["Cellulose không tan trong nước", "Tinh bột và cellulose là đồng phân", "Saccharose không tráng bạc", "Glucose bị oxi hóa bởi AgNO3/NH3"], ans: 1, exp: "Tinh bột và cellulose không phải đồng phân vì hệ số n khác nhau." },
+            { q: "Câu 28: Chất nào sau đây vừa có tính oxi hóa, vừa có tính khử?", options: ["Glucose", "Saccharose", "Cellulose", "Tinh bột"], ans: 0, exp: "Glucose có tính khử (tác dụng AgNO3/NH3) và tính oxi hóa (cộng H2)." },
+            { q: "Câu 29: Lên men rượu từ glucose tạo ra sản phẩm là?", options: ["Ethanol và CO2", "Lactic acid và CO2", "Acetic acid và nước", "Ethanol và H2O"], ans: 0, exp: "C6H12O6 (enzym) -> 2C2H5OH + 2CO2." },
+            { q: "Câu 30: Chất nào được dùng để truyền nước biển (huyết thanh ngọt)?", options: ["Fructose", "Saccharose", "Glucose", "Tinh bột"], ans: 2, exp: "Glucose dễ hấp thu, cung cấp năng lượng nhanh chóng." },
+            { q: "Câu 31: Phản ứng chuyển hóa glucose thành sorbitol?", options: ["Với AgNO3/NH3", "Với Cu(OH)2", "Với H2 (Ni, to)", "Phản ứng lên men"], ans: 2, exp: "Cộng H2 chuyển nhóm -CHO thành -CH2OH tạo sorbitol." },
+            { q: "Câu 32: Số nguyên tử carbon trong phân tử saccharose là?", options: ["6", "12", "10", "11"], ans: 1, exp: "Saccharose có công thức C12H22O11 (12 C)." },
+            { q: "Câu 33: Phân tử khối của glucose là?", options: ["180", "342", "162", "150"], ans: 0, exp: "C6H12O6 có M = 12*6 + 12 + 16*6 = 180." },
+            { q: "Câu 34: Saccharose được cấu tạo từ?", options: ["1 gốc glucose và 1 gốc fructose", "2 gốc glucose", "2 gốc fructose", "1 gốc glucose và 1 gốc galactose"], ans: 0, exp: "Gồm alpha-glucose và beta-fructose liên kết qua oxygen." },
+            { q: "Câu 35: Tại nhà máy đường, để tẩy màu nước đường người ta dùng?", options: ["SO2", "Than hoạt tính", "Cl2", "O3"], ans: 1, exp: "Than hoạt tính có tính hấp phụ mạnh màu và tạp chất." },
+            { q: "Câu 36: Amylose có cấu trúc mạch thế nào?", options: ["Mạch thẳng", "Mạch phân nhánh", "Mạch vòng", "Mạng không gian"], ans: 0, exp: "Amylose cấu tạo mạch không phân nhánh (xoắn)." },
+            { q: "Câu 37: Amylopectin có cấu trúc mạch thế nào?", options: ["Mạch thẳng", "Mạch phân nhánh", "Mạch vòng", "Mạng không gian"], ans: 1, exp: "Amylopectin là thành phần có cấu trúc mạch phân nhánh." },
+            { q: "Câu 38: Thủy phân hoàn toàn tinh bột thu được gì?", options: ["Fructose", "Glucose", "Saccharose", "Maltose"], ans: 1, exp: "Tinh bột tạo từ gốc alpha-glucose nên thủy phân ra glucose." },
+            { q: "Câu 39: Cellulose hòa tan được trong dung dịch nào?", options: ["Nước nóng", "H2SO4 đặc", "Nước Svayde", "NaOH"], ans: 2, exp: "Tan trong nước Schweizer (phức Cu với NH3)." },
+            { q: "Câu 40: Công thức thu gọn của cellulose trinitrate là?", options: ["[C6H7O2(OH)3]n", "[C6H7O2(ONO2)3]n", "[C6H7O2(OOCCH3)3]n", "[C6H7O2(NO2)3]n"], ans: 1, exp: "Thay 3 nhóm -OH bằng 3 nhóm nitrate -ONO2." },
+            { q: "Câu 41: Thủy phân 1 kg tinh bột (chứa 20% tạp chất), H=80%. Tính lượng glucose?", options: ["711,11g", "1111,11g", "888,89g", "780,50g"], ans: 0, exp: "m = 800g. m(Glu) = (800/162)*180*80% = 711,11g." },
+            { q: "Câu 42: Oxi hóa 18g glucose bằng AgNO3/NH3 dư. Lượng Ag là?", options: ["10,8g", "21,6g", "32,4g", "16,2g"], ans: 1, exp: "1 Glu -> 2 Ag. n(Glu)=0,1 -> n(Ag)=0,2. m = 21,6g." },
+            { q: "Câu 43: Lên men m gam glucose (H=90%) thu 4,6g ethanol. Giá trị m?", options: ["9,0g", "10,0g", "11,1g", "12,0g"], ans: 1, exp: "n(C2H5OH)=0,1. n(Glu lí thuyết)=0,05. m(thực) = (0,05*180)/0.9 = 10g." },
+            { q: "Câu 44: Thủy phân 34,2g saccharose rồi tráng bạc toàn bộ sản phẩm. Lượng Ag?", options: ["21,6g", "43,2g", "10,8g", "32,4g"], ans: 1, exp: "n(Sac)=0,1 -> 0,1 Glu + 0,1 Fruc. Tráng bạc ra 0,4 mol Ag -> 43,2g." },
+            { q: "Câu 45: Khối lượng một mắt xích cellulose là?", options: ["162", "180", "342", "198"], ans: 0, exp: "Mắt xích C6H10O5 có M = 162." },
+            { q: "Câu 46: Phân biệt Glycerol, hồ tinh bột, lòng trắng trứng, glucose bằng?", options: ["Cu(OH)2/OH-", "AgNO3/NH3", "HNO3", "Iodine"], ans: 0, exp: "Cu(OH)2: Gly(xanh lam), Trứng(tím), Glu(xanh, đun tủa đỏ), Tinh bột(không)." },
+            { q: "Câu 47: Trong y học, glucose được dùng làm gì?", options: ["Chữa đau dạ dày", "Thuốc tăng lực", "Giảm đau", "An thần"], ans: 1, exp: "Dễ hấp thu, cung cấp năng lượng nhanh chóng (huyết thanh ngọt)." },
+            { q: "Câu 48: Tính chất nào KHÔNG đúng với tinh bột?", options: ["Chất rắn dạng bột", "Vô định hình, màu trắng", "Không tan nước lạnh", "Tan thành dung dịch trong suốt"], ans: 3, exp: "Tan trong nước nóng tạo dung dịch keo gọi là hồ tinh bột, không trong suốt." },
+            { q: "Câu 49: Xếp độ ngọt tăng dần: glucose, fructose, saccharose.", options: ["Glucose < Saccharose < Fructose", "Fructose < Glucose < Saccharose", "Glucose < Fructose < Saccharose", "Saccharose < Glucose < Fructose"], ans: 0, exp: "Glucose nhạt nhất, Fructose (mật ong) ngọt sắc nhất." },
+            { q: "Câu 50: Nhóm chất đều tham gia phản ứng tráng gương?", options: ["Glucose, Saccharose, Fructose", "Glucose, Fructose, Tinh bột", "Glucose, Fructose, Formic acid", "Glucose, Cellulose, Saccharose"], ans: 2, exp: "Glu và Fruc có tính khử; Formic acid (HCOOH) có nhóm -CHO." }
+        ];
+
+        let countCorrect = 0;
+        let countWrong = 0;
+        let answeredQuestions = 0;
+        let currentFilter = 'all'; 
+
+        const appDiv = document.getElementById('app');
+        const progressBar = document.getElementById('progress-bar');
+        const countCorrectEl = document.getElementById('count-correct');
+        const countWrongEl = document.getElementById('count-wrong');
+
+        function initApp() {
+            // Chỉ render các câu hỏi 1 lần duy nhất lúc tải trang
+            quizData.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = 'question-card visible'; // Hiện luôn để tránh lỗi intersection observer khi filter
+                card.id = `card-${index}`;
+                card.setAttribute('data-status', 'unanswered');
+
+                const title = document.createElement('h2');
+                title.className = 'question-text';
+                title.textContent = item.q;
+                card.appendChild(title);
+
+                const btnPrefixes = ['A', 'B', 'C', 'D'];
+                const buttonsArr = [];
+
+                item.options.forEach((opt, optIdx) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'option-btn';
+                    btn.innerHTML = `<span class="opt-letter">${btnPrefixes[optIdx]}.</span> <span>${opt}</span>`;
+                    
+                    btn.onclick = () => handleAnswer(index, optIdx, buttonsArr, item.ans, card);
+                    buttonsArr.push(btn);
+                    card.appendChild(btn);
+                });
+
+                // Khung Giải thích màu xanh dương
+                const feedbackDiv = document.createElement('div');
+                feedbackDiv.className = 'feedback-box';
+                feedbackDiv.id = `feedback-${index}`;
+                
+                const expText = document.createElement('p');
+                expText.className = 'explain-text';
+                expText.innerHTML = `💡 <span class="font-extrabold uppercase">Giải thích:</span> ${item.exp}`;
+
+                feedbackDiv.appendChild(expText);
+                card.appendChild(feedbackDiv);
+                appDiv.appendChild(card);
+            });
+        }
+
+        function handleAnswer(qIndex, selectedIndex, buttons, correctIndex, card) {
+            buttons.forEach(btn => btn.disabled = true);
+            answeredQuestions++;
+
+            const isCorrect = (selectedIndex === correctIndex);
+            
+            if (isCorrect) {
+                buttons[selectedIndex].classList.add('correct');
+                countCorrect++;
+                card.setAttribute('data-status', 'correct');
+            } else {
+                buttons[selectedIndex].classList.add('wrong');
+                buttons[correctIndex].classList.add('correct');
+                countWrong++;
+                card.setAttribute('data-status', 'wrong');
+            }
+
+            // Hiện khung giải thích
+            document.getElementById(`feedback-${qIndex}`).classList.add('show');
+            
+            updateScoreBoard();
+
+            // Auto-scroll logic (Chỉ cuộn nếu không dùng bộ lọc)
+            if (currentFilter === 'all') {
+                setTimeout(() => {
+                    const nextCard = document.getElementById(`card-${qIndex + 1}`);
+                    if(nextCard) {
+                        const yOffset = -120; 
+                        const y = nextCard.getBoundingClientRect().top + window.pageYOffset + yOffset;
+                        window.scrollTo({ top: y, behavior: 'smooth' });
+                    }
+                }, 1500);
+            }
+        }
+
+        function updateScoreBoard() {
+            countCorrectEl.textContent = countCorrect;
+            countWrongEl.textContent = countWrong;
+            const progressPercent = (answeredQuestions / quizData.length) * 100;
+            progressBar.style.width = `${progressPercent}%`;
+        }
+
+        function toggleFilter(type) {
+            const btnCorrect = document.getElementById('filter-correct-btn');
+            const btnWrong = document.getElementById('filter-wrong-btn');
+
+            if (currentFilter === type) {
+                // Tắt lọc
+                currentFilter = 'all';
+                appDiv.className = 'main-content';
+                btnCorrect.classList.remove('active');
+                btnWrong.classList.remove('active');
+            } else {
+                // Bật lọc
+                currentFilter = type;
+                appDiv.className = `main-content filter-${type}`;
+                
+                if (type === 'correct') {
+                    btnCorrect.classList.add('active');
+                    btnWrong.classList.remove('active');
+                } else {
+                    btnWrong.classList.add('active');
+                    btnCorrect.classList.remove('active');
+                }
+                
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        function resetQuiz() {
+            // 1. Kích hoạt cuộn trang mượt mà lên đầu trang NGAY LẬP TỨC
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            // 2. Đợi 400ms để hiệu ứng cuộn diễn ra, sau đó mới tiến hành Reset DOM.
+            // (Khắc phục triệt để lỗi giật màn hình hoặc mất cuộn do chiều cao web bị tụt đột ngột)
+            setTimeout(() => {
+                // Reset điểm và biến đếm về 0
+                countCorrect = 0;
+                countWrong = 0;
+                answeredQuestions = 0;
+                updateScoreBoard();
+                progressBar.style.width = '0%';
+
+                // Gỡ bỏ trạng thái bộ lọc
+                currentFilter = 'all';
+                appDiv.className = 'main-content';
+                document.getElementById('filter-correct-btn').classList.remove('active');
+                document.getElementById('filter-wrong-btn').classList.remove('active');
+
+                // Quét qua toàn bộ các câu hỏi để reset DOM
+                const allCards = document.querySelectorAll('.question-card');
+                
+                allCards.forEach(card => {
+                    // Đặt lại data attribute
+                    card.setAttribute('data-status', 'unanswered');
+
+                    // Xóa trạng thái của các nút chọn
+                    const options = card.querySelectorAll('.option-btn');
+                    options.forEach(btn => {
+                        btn.disabled = false;
+                        btn.classList.remove('correct', 'wrong');
+                    });
+
+                    // Ẩn khung giải thích
+                    const feedback = card.querySelector('.feedback-box');
+                    if (feedback) {
+                        feedback.classList.remove('show');
+                    }
+                });
+            }, 400);
+        }
+
+        // Khởi tạo app ngay khi tải trang
+        window.onload = initApp;
+    </script>
+</body>
+</html>
